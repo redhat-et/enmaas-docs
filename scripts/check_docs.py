@@ -12,7 +12,7 @@ PUBLIC_REFERENCE_HOSTS = {
     'github.com', 'developers.openai.com', 'code.claude.com', 'opencode.ai',
     'api.openai.com', 'api.anthropic.com', 'platform.claude.com',
     'api-docs.deepseek.com', 'docs.z.ai', 'huggingface.co',
-    'aws.amazon.com', 'learn.microsoft.com',
+    'aws.amazon.com', 'learn.microsoft.com', 'docs.vllm.ai',
 }
 PLACEHOLDER = re.compile(r'[$%{}\[\]<>]')
 TEMPLATE_HOST = re.compile(r'[A-Z0-9_-]+')
@@ -32,7 +32,7 @@ def approved_host(host, url):
     # dotted host is never treated as one, so real hosts cannot slip through.
     if '.' not in label and TEMPLATE_HOST.fullmatch(label):
         return True
-    return host in {'localhost', '127.0.0.1'} or host.endswith(
+    return host in {'localhost', '127.0.0.1', '10.0.0.4'} or host.endswith(
         ('.example', '.example.com')) or host in PUBLIC_REFERENCE_HOSTS
 
 
@@ -55,7 +55,7 @@ def check_text(text, name):
         if not approved_host(host, url):
             errors.append(f'{name}: unapproved hostname; use an example.com endpoint or review the public-reference allowlist')
             break
-    if any(ip not in {'127.0.0.1', '0.0.0.0'} for ip in IPV4.findall(text)):
+    if any(ip not in {'127.0.0.1', '0.0.0.0', '10.0.0.4'} for ip in IPV4.findall(text)):
         errors.append(f'{name}: literal deployment IP; use example.com')
     if re.search(r'\bsk-[A-Za-z0-9_-]{16,}', text):
         errors.append(f'{name}: credential-shaped value')

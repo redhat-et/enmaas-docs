@@ -58,3 +58,20 @@ Record source commits, image digests, platform version, backend modes, TLS and
 provider configuration for each target. Verify users, budgets, usage, key
 ownership and revocation, not just container health.
 [Deployment validation](../deploy/validation.md) gives the acceptance sequence.
+
+## Self-hosted GPU registration
+
+**Live evaluation: 2026-12-02.** The [self-hosted model guide](../deploy/self-hosted-models.md) records a private Ubuntu 24.04 AWS DLAMI GPU backend connected to the RHEL gateway. It does not change the supplied hosted-service profile or qualify an OpenShift registration UI.
+
+| Component | Evaluated source/runtime | Release boundary |
+| --- | --- | --- |
+| GPU backend | `g5.2xlarge` A10G; vLLM v0.30.0 digest and Qwen INT4 revision pinned in the guide | One text-only model, 32,768 context, one concurrent sequence; no general throughput, multimodal or client-tool certification |
+| Local RHEL registry | Mini [`fad55f5`](https://github.com/redhat-et/enmaas-mini/commit/fad55f59a6a19b51f4613ab0782e34edcad089a2), including feature `dc2e5d1` and authenticated install-readiness fix | Source candidate; no claim that the published Mini installer or images contain this feature |
+| Registration CLI | CLI [`affb7ec`](https://github.com/redhat-et/enmaas-cli/commit/affb7ec33b58d095fadc935f367060c10ade31ba) | Newer than the general CLI baseline; registration is separate from CLI PR #3 bulk-key work |
+| Gateway services | Locally built PriceTag PR #172 source [`28cbf2c`](https://github.com/redhat-et/pricetag-metering/commit/28cbf2cdf36d95010e9dadbd00c4bd03f50dcfe2) and MaaS PR #3 source [`36f4b13`](https://github.com/redhat-et/maas-api/commit/36f4b13e1ba230aa66cb8b59e822169333cfe9c7); canonical Praxis image with metrics and authoritative body-model handling | Candidate service images, not proof of repaired published defaults |
+
+Direct GPU and private gateway-to-backend probes returned answers and usage for Chat Completions and Responses; invalid upstream keys returned 401. Real CLI and browser workflows exercised register, update and remove. Gateway checks exercised streaming and Responses, positive GPU inference ledger spend and quota API agreement, plus continued access to baseline mock aliases. Anonymous and invalid keys returned 401, bare upstream-model spoofing was denied, unsupported Anthropic model routing returned 404, and the operator registry remained unavailable at the public gateway (404).
+
+The final gateway acceptance run passed **20/20 checks**. An injected activation failure restored all seven managed configuration files byte-for-byte with their prior modes and pricing, then reactivated the gateway. No pending journal remained, and restarting the registry preserved the final `32768` context / `8192` output registration. The final Mini offline suite passed **27/27 checks**, including **16 registry tests**; the CLI source passed its full tests, vet and race checks.
+
+This evidence applies to that candidate stack. Run the [acceptance sequence](../deploy/self-hosted-models.md#6-verify-through-the-gateway-as-an-ordinary-user) again after selecting your exact commits, image digests and configuration. Registry unit/offline tests and a strict documentation build are separate from those runtime checks. GPU boot enable and restart policy were inspected, but a host reboot, production load test, HTTPS registry reverse proxy and OpenShift registry deployment were not evaluated.

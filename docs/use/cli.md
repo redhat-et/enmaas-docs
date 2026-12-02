@@ -163,6 +163,10 @@ The public catalog describes configuration; it is not a test of key validity.
 `models list` is a different PriceTag route and was unavailable in the validated
 standalone profile.
 
+## Register a self-hosted backend (source candidate)
+
+The new `models register`, `models registered` and `models unregister` commands target the RHEL local operator registry, using its dedicated root operator bearer through an SSH tunnel. They require a newer reviewed build than the baseline above. Follow the [self-hosted model guide](../deploy/self-hosted-models.md#cli) for flags, protected token loading, accounting rates and reconciliation after an unconfirmed mutation. These commands register an already serving backend; they do not download weights or provision GPUs. See [source qualification](../operate/compatibility.md#self-hosted-gpu-registration) before selecting a build.
+
 ## Use a private CA and management origin
 
 `--ca-file` supplements system trust; it does not disable certificate

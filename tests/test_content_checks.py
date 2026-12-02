@@ -37,6 +37,12 @@ class ContentChecks(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertTrue(c.check_text(text, 'fixture.md'))
 
+    def test_allows_only_documented_private_ip_placeholder(self):
+        self.assertEqual(c.check_text('http://10.0.0.4:8000 10.0.0.4/32', 'fixture.md'), [])
+        for address in ['10.0.0.5', '172.31.19.99', '192.168.1.1']:
+            with self.subTest(address=address):
+                self.assertTrue(c.check_text('http://' + address + ':8000', 'fixture.md'))
+
     def test_rejects_credential_shaped_content(self):
         self.assertTrue(c.check_text('api_key = "sk-' + 'a' * 32 + '"', 'fixture.toml'))
 
