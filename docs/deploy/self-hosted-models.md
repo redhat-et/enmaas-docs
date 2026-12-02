@@ -127,7 +127,7 @@ Use a protected key file in your probe client, never a literal bearer in a comma
 
 ## 4. Install the local operator registry on RHEL
 
-Start with a working [RHEL gateway](rhel.md) containing the qualified service changes. Use a root-owned checkout of the [reviewed Mini registry source](https://github.com/redhat-et/enmaas-mini/tree/a5580a470e565ca025a12157c646a8ecb695b1b5), retaining its helper modules and web assets together. The system service runs code from that checkout: protect it and its parent directories against unprivileged writes, and retain it after installation.
+Start with a working [RHEL gateway](rhel.md) containing the qualified service changes. Use a root-owned checkout of the [reviewed Mini registry source](https://github.com/redhat-et/enmaas-mini/tree/aeda46e3cbd09bac10ab3b3c5d5c0926237148e8), retaining its helper modules and web assets together. The system service runs code from that checkout: protect it and its parent directories against unprivileged writes, and retain it after installation.
 
 On the **gateway host**, prepare the registry secret directory:
 
@@ -254,9 +254,9 @@ Removal withdraws the route, not the GPU deployment. Historical ledger/pricing r
 
 If a mutation times out or the CLI reports **unconfirmed**, reconcile with `models registered`, gateway discovery and accounting before retrying. Do not add automatic shell retries. A failed client confirmation does not prove the server rolled back.
 
-Live fault tests on the final reviewed Mini revision restored all seven managed configuration files, their metadata and prior pricing after an activation failure, reactivated the gateway and cleaned the failed candidate secret. A separate commit-marker durability failure left the consistent new configuration active, blocked registry startup and mutations, and was explicitly recovered to the saved configuration and price. Normal CLI registration and all 20 gateway acceptance checks passed again on this revision.
+Live fault tests on Mini `a5580a4` restored all seven managed configuration files, their metadata and prior pricing after an activation failure, reactivated the gateway and cleaned the failed candidate secret. A separate commit-marker durability failure left the consistent new configuration active, blocked registry startup and mutations, and was explicitly recovered to the saved configuration and price. Normal CLI registration passed on that revision; all 20 gateway acceptance checks passed again after deploying the final Mini `aeda46e` revision.
 
-Durable root-private backups and transaction manifests live under `/etc/praxis-pricetag/registry/transactions/`. A pending journal **or a `recovery-required` guard** blocks startup and mutations until an operator resolves it. If publishing the committed marker fails its durability check, the new configuration stays active; the registry does not start an unsafe automatic rollback. A manifest can therefore say `committed` while its adjacent recovery guard still requires intervention. Inspect the transaction and identify the exact pending or guarded manifest, then on the gateway run:
+Durable root-private backups and transaction manifests live under `/etc/praxis-pricetag/registry/transactions/`. A pending journal **or a `recovery-required` guard** blocks startup and mutations until an operator resolves it. If publishing the committed marker fails its durability check, the new configuration stays active; the registry does not start an unsafe automatic rollback. A manifest can therefore say `committed` while its adjacent recovery guard still requires intervention. Before startup or another mutation, the registry also resyncs every transaction directory: if guard removal was visible but its directory sync failed, an absent guard alone does not establish durability. A failed resync blocks startup and mutations without changing the active files; a successful resync permits normal operation when no pending or guarded journal remains. Inspect the transaction and identify the exact pending or guarded manifest, then on the gateway run:
 
 ```bash
 sudo scripts/pricetag/model-registry recover \
