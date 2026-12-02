@@ -81,6 +81,7 @@ nav:
       - RHEL and Podman: deploy/rhel.md
       - TLS and networking: deploy/tls-networking.md
       - Providers and models: deploy/providers.md
+      - Self-hosted models: deploy/self-hosted-models.md
       - Deployment validation: deploy/validation.md
   - Operate:
       - Users, keys and budgets: operate/users-budgets.md

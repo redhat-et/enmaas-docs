@@ -8,7 +8,7 @@ import tomllib
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC_REFERENCE_HOSTS = {'github.com', 'developers.openai.com', 'code.claude.com', 'opencode.ai'}
+PUBLIC_REFERENCE_HOSTS = {'github.com', 'developers.openai.com', 'code.claude.com', 'opencode.ai', 'docs.vllm.ai'}
 URLS = re.compile(r'https?://[^\s<>"\x27)`]+')
 IPV4 = re.compile(r'(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])')
 FENCES = re.compile(r'^```(json|jsonc|toml|bash|sh|console)\b[^\n]*\n(.*?)^```\s*$', re.M | re.S)
@@ -30,10 +30,10 @@ def check_text(text, name):
             host = urlsplit(url).hostname or ''
         except ValueError:
             host = ''
-        if host not in PUBLIC_REFERENCE_HOSTS | {'example.com', '127.0.0.1'} and not host.endswith('.example.com'):
+        if host not in PUBLIC_REFERENCE_HOSTS | {'example.com', '127.0.0.1', '10.0.0.4'} and not host.endswith('.example.com'):
             errors.append(f'{name}: unapproved hostname; use an example.com endpoint or review the public-reference allowlist')
             break
-    if any(ip not in {'127.0.0.1', '0.0.0.0'} for ip in IPV4.findall(text)):
+    if any(ip not in {'127.0.0.1', '0.0.0.0', '10.0.0.4'} for ip in IPV4.findall(text)):
         errors.append(f'{name}: literal deployment IP; use example.com')
     if re.search(r'\bsk-[A-Za-z0-9_-]{16,}', text):
         errors.append(f'{name}: credential-shaped value')

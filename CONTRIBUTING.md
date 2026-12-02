@@ -4,7 +4,7 @@ Make all content and workflow changes through pull requests. Build commands are 
 
 ## Content rules
 
-- Deployment/service endpoints must use `example.com` or its subdomains. Loopback addresses are allowed for local management. Preserve real public source repository and official documentation links.
+- Deployment/service endpoints must use `example.com` or its subdomains. Loopback addresses are allowed for local management. The self-hosted registry requires an IPv4 literal; `10.0.0.4` is the sole approved private-IP placeholder and must be labeled as an example. Preserve real public source repository and official documentation links.
 - Do not publish internal portals, cluster domains, cloud instance addresses, support-channel details, credentials, generated key responses, or screenshots containing them.
 - Keep gateway origin URLs distinct from client base URLs ending in `/v1`.
 - Check commands against the relevant repository's implementation, not just an old README. Record the source revision and review date on the sources page when changing deployment contracts.
