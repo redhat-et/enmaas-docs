@@ -127,7 +127,7 @@ Use a protected key file in your probe client, never a literal bearer in a comma
 
 ## 4. Install the local operator registry on RHEL
 
-Start with a working [RHEL gateway](rhel.md) containing the qualified service changes. Use a root-owned checkout of the [reviewed Mini registry source](https://github.com/redhat-et/enmaas-mini/tree/fad55f59a6a19b51f4613ab0782e34edcad089a2), retaining its helper modules and web assets together. The system service runs code from that checkout: protect it and its parent directories against unprivileged writes, and retain it after installation.
+Start with a working [RHEL gateway](rhel.md) containing the qualified service changes. Use a root-owned checkout of the [reviewed Mini registry source](https://github.com/redhat-et/enmaas-mini/tree/a5580a470e565ca025a12157c646a8ecb695b1b5), retaining its helper modules and web assets together. The system service runs code from that checkout: protect it and its parent directories against unprivileged writes, and retain it after installation.
 
 On the **gateway host**, prepare the registry secret directory:
 
@@ -250,13 +250,13 @@ enmaas --server http://127.0.0.1:18088 --timeout 3m \
 unset ENMAAS_TOKEN
 ```
 
-Removal withdraws the route, not the GPU deployment. Historical ledger/pricing rows and Podman secrets remain for history and rollback; re-adding the same managed ID is supported. The registry rejects ownership conflicts with unmanaged historical prices and shared upstream mappings rather than taking them over.
+Removal withdraws the route, not the GPU deployment. Historical ledger/pricing rows remain. Previously committed Podman secrets are retained while saved configurations need them for rollback; re-adding the same managed ID is supported. The registry rejects ownership conflicts with unmanaged historical prices and shared upstream mappings rather than taking them over.
 
 If a mutation times out or the CLI reports **unconfirmed**, reconcile with `models registered`, gateway discovery and accounting before retrying. Do not add automatic shell retries. A failed client confirmation does not prove the server rolled back.
 
-An injected activation failure in qualification restored all seven managed configuration files, their modes and prior pricing, and reactivated the gateway. Restarting the registry also preserved the final registration.
+Live fault tests on the final reviewed Mini revision restored all seven managed configuration files, their metadata and prior pricing after an activation failure, reactivated the gateway and cleaned the failed candidate secret. A separate commit-marker durability failure left the consistent new configuration active, blocked registry startup and mutations, and was explicitly recovered to the saved configuration and price. Normal CLI registration and all 20 gateway acceptance checks passed again on this revision.
 
-Durable root-private backups and transaction manifests live under `/etc/praxis-pricetag/registry/transactions/`. A pending journal blocks startup/mutations until an operator resolves it. Inspect and identify the exact pending manifest, then on the gateway run:
+Durable root-private backups and transaction manifests live under `/etc/praxis-pricetag/registry/transactions/`. A pending journal **or a `recovery-required` guard** blocks startup and mutations until an operator resolves it. If publishing the committed marker fails its durability check, the new configuration stays active; the registry does not start an unsafe automatic rollback. A manifest can therefore say `committed` while its adjacent recovery guard still requires intervention. Inspect the transaction and identify the exact pending or guarded manifest, then on the gateway run:
 
 ```bash
 sudo scripts/pricetag/model-registry recover \
@@ -264,7 +264,7 @@ sudo scripts/pricetag/model-registry recover \
 sudo systemctl restart model-registry.service
 ```
 
-`change-EXACT` is a placeholder for that transaction, not a glob. Recovery restores saved configuration and the prior owned price; newly created historical price rows and Podman secrets may remain. Retain backups until authenticated registry, gateway, existing aliases and accounting checks pass. See also [upgrades and recovery](../operate/upgrades.md).
+`change-EXACT` is a placeholder for that transaction, not a glob. Recovery accepts a pending journal or a guarded terminal journal, restores saved configuration and the prior owned price, reactivates the gateway, and clears the guard after recording durable completion. Newly created historical price rows may remain. A failed preflight creates no candidate secret. After a confirmed rollback or explicit recovery, the registry removes the failed candidate secret only when no transaction needs recovery and neither managed unit references it; if cleanup cannot be confirmed, retain the transaction metadata for reconciliation. This cleanup does not remove previously committed keys that saved configurations may still require. Retain backups and those keys until authenticated registry, gateway, existing aliases and accounting checks pass and the rollback copies are deliberately retired. See also [upgrades and recovery](../operate/upgrades.md).
 
 ## Stop or retire the evaluation
 
