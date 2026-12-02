@@ -4,7 +4,7 @@ This guide connects a private GPU backend to a **RHEL / Podman EnMaaS gateway**,
 
 !!! warning "Source candidate, not the published installer baseline"
 
-    This workflow was exercised on 2026-12-02 with locally built service candidates. It requires the Mini registry source and CLI registration changes described in [compatibility and evidence](../operate/compatibility.md#self-hosted-gpu-registration). Existing published default images are not proven to contain the required service repairs. This root operator registry is RHEL-only; OpenShift registration and chart UI deployment are unchanged.
+    This workflow was exercised on 2026-12-02 with locally built service candidates. It requires [Mini PR #88](https://github.com/redhat-et/enmaas-mini/pull/88) and [CLI PR #4](https://github.com/redhat-et/enmaas-cli/pull/4), with the service requirements described in [compatibility and evidence](../operate/compatibility.md#self-hosted-gpu-registration). Existing published default images are not proven to contain the required service repairs. This root operator registry is RHEL-only; OpenShift registration and chart UI deployment are unchanged.
 
 All domains below are examples. **`10.0.0.4` is an explicit placeholder private GPU IP**: replace it consistently in the unit, backend allowlist and registration. Keep actual infrastructure identifiers and credentials outside this repository.
 
@@ -191,12 +191,12 @@ The endpoint must have **no `/v1`, trailing slash, query or credentials**. Regis
 
 ### CLI
 
-Build the [reviewed CLI registration revision](https://github.com/redhat-et/enmaas-cli/tree/affb7ec33b58d095fadc935f367060c10ade31ba) on a workstation with Git, Make and a Go toolchain matching its `go.mod`. Use a separate checkout from any older CLI build:
+Build the [reviewed CLI registration revision](https://github.com/redhat-et/enmaas-cli/tree/b68e2eba53c73402cfcb1ca175f28d8961e252c9) on a workstation with Git, Make and a Go toolchain matching its `go.mod`. Use a separate checkout from any older CLI build:
 
 ```bash
 git clone https://github.com/redhat-et/enmaas-cli.git enmaas-cli-registry
 cd enmaas-cli-registry
-git checkout --detach affb7ec33b58d095fadc935f367060c10ade31ba
+git checkout --detach b68e2eba53c73402cfcb1ca175f28d8961e252c9
 make test-all
 go vet ./...
 mkdir -p "$HOME/.local/bin"
@@ -205,7 +205,7 @@ export PATH="$HOME/.local/bin:$PATH"
 enmaas models register --help
 ```
 
-The older baseline on the [CLI page](../use/cli.md) does not contain registration commands. In an operator shell, load the operator token from a privately delivered owner-only file:
+The checkout above adds a documentation-only evidence update to the validated implementation `affb7ec`; it does not change the tested CLI code. The older baseline on the [CLI page](../use/cli.md) does not contain registration commands. In an operator shell, load the operator token from a privately delivered owner-only file:
 
 ```bash
 set +x
