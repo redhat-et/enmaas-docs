@@ -7,6 +7,7 @@ Connect applications and coding clients to model providers through a common API 
 
 [Choose a deployment](deploy/index.md){ .md-button .md-button--primary }
 [Use EnMaaS](use/quickstart.md){ .md-button }
+[Why EnMaaS](why/index.md){ .md-button }
 
 </div>
 

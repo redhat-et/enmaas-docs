@@ -56,3 +56,10 @@
 .md-typeset code { overflow-wrap: anywhere; }
 .md-typeset pre code { overflow-wrap: normal; }
 @media (max-width: 600px) { .enmaas-hero { padding-top: .3rem; } .md-typeset h1 { font-size: 2rem; } }
+/* Brand the question admonitions (FAQ) in Red Hat red instead of Material's green. */
+.md-typeset .admonition.question, .md-typeset details.question { border-color: #a60000; }
+.md-typeset .question > .admonition-title, .md-typeset .question > summary { background-color: rgba(166, 0, 0, .08); }
+.md-typeset .question > .admonition-title::before, .md-typeset .question > summary::before { background-color: #a60000; }
+[data-md-color-scheme="slate"] .md-typeset .admonition.question, [data-md-color-scheme="slate"] .md-typeset details.question { border-color: #f56e6e; }
+[data-md-color-scheme="slate"] .md-typeset .question > .admonition-title::before, [data-md-color-scheme="slate"] .md-typeset .question > summary::before { background-color: #f56e6e; }
+[data-md-color-scheme="slate"] .md-typeset .question > .admonition-title, [data-md-color-scheme="slate"] .md-typeset .question > summary { background-color: rgba(245, 110, 110, .1); }
