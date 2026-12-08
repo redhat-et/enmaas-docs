@@ -10,6 +10,23 @@ An EnMaaS deployment connects clients to configured model providers through an a
 | PostgreSQL | Persistent key and metering state | Both databases, roles and backup credentials |
 | Upstream provider | Actual model inference | Provider credentials; users receive gateway keys instead |
 
+```mermaid
+flowchart TB
+  U[Users and coding clients] -->|HTTPS + personal key| G
+  A[Administrators and managers] -->|HTTPS browser session| G
+  subgraph D[EnMaaS deployment: OpenShift or one RHEL host]
+    G[Praxis AI gateway]
+    G -->|validate key| K[MaaS API keys]
+    G -->|admission and usage| M[PriceTag Metering]
+    M --> K
+    K --> DB[(PostgreSQL)]
+    M --> DB
+  end
+  G -->|server-held provider credential| P[Model providers or self-hosted inference]
+```
+
+Only the gateway is reachable from clients. The key service, metering and database stay private, and only the gateway holds provider credentials.
+
 ## An inference request
 
 1. A client sends an ordinary-user gateway key with the header for its [API dialect](../use/api.md).
@@ -18,6 +35,42 @@ An EnMaaS deployment connects clients to configured model providers through an a
 4. The provider streams or returns its response. Usage is attributed to the user and recorded for accounting.
 
 A model being advertised does not prove that a credential can use it. Multiple keys for a user do not necessarily create separate budgets. Confirm both properties with the selected profile.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Client
+  participant G as Praxis gateway
+  participant K as MaaS
+  participant M as PriceTag
+  participant P as Provider
+  C->>G: Request with the user's key and a model ID
+  G->>K: Validate key
+  K-->>G: User identity, or 401
+  G->>G: Strip client-supplied identity headers, check the model allowlist
+  G->>M: Admission: user, model, budget
+  M-->>G: Allow, or deny (429)
+  G->>P: Forward with the provider credential
+  P-->>G: Response or stream
+  G-->>C: Response
+  G->>M: Report tokens, cost is recorded per user
+```
+
+### Where a request can stop
+
+```mermaid
+flowchart TB
+  R[Request] --> A[Key valid and active?]
+  A -->|no| X1[401, not forwarded]
+  A -->|yes| B[Model in the catalog?]
+  B -->|no| X2[Rejected, no usage row]
+  B -->|yes| C[Within USD budget?]
+  C -->|no| X3[429, recorded at $0]
+  C -->|yes| F[Forwarded to the provider]
+  F --> U[Tokens and USD recorded for the user]
+```
+
+Every refusal happens before the provider is called, so refused requests cost nothing. In Mini's published profile, admission fails closed: if metering is unavailable, the gateway refuses inference rather than forwarding it unmetered. The sequence and decision diagrams follow that profile's gateway configuration; Helm deploys the same roles, but filter details can differ. An administrator can list post-limit models that remain available after a budget is spent.
 
 ## Administration is a separate path
 

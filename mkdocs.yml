@@ -42,6 +42,9 @@ plugins:
   - search
 extra_css:
   - assets/site.css
+# Self-hosted Mermaid 11.17.2 (MIT, npm integrity verified); Material uses it instead of its CDN default.
+extra_javascript:
+  - assets/javascripts/mermaid.min.js
 markdown_extensions:
   - admonition
   - attr_list
@@ -50,7 +53,11 @@ markdown_extensions:
   - toc:
       permalink: true
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
 validation:
@@ -61,6 +68,7 @@ validation:
     anchors: warn
 nav:
   - Home: index.md
+  - Why EnMaaS: why/index.md
   - Use EnMaaS:
       - First connection: use/quickstart.md
       - Keys and access: use/keys.md

@@ -40,7 +40,7 @@ Transfer the new key securely, reload client environments and restart background
 sudo python3 scripts/pricetag/maas-key list --subject carol
 ```
 
-The dashboard can also show users, budgets and key status. Names/navigation differ between the published image and source candidates. Do not assume a personal API-keys feature described by a newer source revision is in an older published image. A revoked key record is not the same as a deleted record, and revocation alone is not necessarily account deactivation or browser-session termination.
+The dashboard can also show users, budgets and key status. At Mini `ad35641` the published image gives users **My usage → API keys** (`/account?tab=keys`) and managers **My team**; installations from earlier published images show only **My keys** and are not upgraded in place. A revoked key record is not the same as a deleted record; see [offboarding](#offboarding-and-scope) for what revocation does and doesn't end.
 
 ## OpenShift management API
 
@@ -82,6 +82,20 @@ curl --fail-with-body --silent --show-error -X POST \
 The last file contains a one-time credential. Distribute it securely, then retain or destroy it under your secret policy. Do not commit any response directory. Stop on failed HTTP status; reconcile before retrying a mutation. Clear `MGMT_TOKEN` when the task is finished.
 
 ## Offboarding and scope
+
+Revoking keys and deactivating the account do different things. Do both when someone leaves:
+
+```mermaid
+flowchart TB
+  S[Active user] -->|Revoke all keys| R[Keys revoked]
+  S -->|Deactivate account| D[Account inactive]
+  R --> R1[Old keys: 401 on inference and sign-in]
+  R --> R3[Open dashboard session continues, up to 7 days]
+  D --> D1[Inference and dashboard sessions denied]
+  R1 & R3 & D1 --> H[Usage history stays with the identity]
+```
+
+The behavior above was observed on Mini's PriceTag profile (December 2026). Reactivating a user and issuing a new key brings back the same usage history, because usage belongs to the identity, not to a key.
 
 For a partner-managed UUID, [CLI deactivation](../use/cli.md#partner-user-administration) requires the dedicated user-management service credential. Verify inactive state and successful revocation of every tracked key. Do not interpret a partially applied response or pending revocation as completed offboarding.
 
