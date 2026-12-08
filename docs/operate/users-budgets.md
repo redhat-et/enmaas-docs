@@ -4,6 +4,29 @@ Use an ordinary user's key for inference and a separate administrator credential
 
 [EnMaaS CLI operations](../use/cli.md) cover service reads and partner-user lifecycle commands. The workflows below cover managed issuance and per-user budgets, which differ from direct MaaS administration and the CLI's global quota policy.
 
+## Recommended onboarding
+
+Give each user a short-lived **onboarding key** and let them create their own long-lived key. The administrator never handles the key the user works with every day.
+
+```mermaid
+sequenceDiagram
+  participant A as Administrator
+  participant U as User
+  participant D as Dashboard
+  A->>U: Onboarding key (about 7 days) and dashboard URL, through a secure channel
+  U->>D: Sign in with the onboarding key
+  U->>D: My usage → API keys: create a key named "inference"
+  U->>D: Revoke the onboarding key
+  A->>D: Later: check the user's active keys
+```
+
+1. Create the user and set a budget (**Administration → Users** and **User quota**, or the helper below).
+2. Issue an onboarding key with a short lifetime, about a week: **Administration → User keys → Issue onboarding key**, or the helper's `--key-lifetime 7d`. Send it and the dashboard URL through an approved secure channel.
+3. The user signs in, creates a key named `inference` under **My usage → API keys**, stores it in a secret manager, and revokes the onboarding key on the same page. [Keys and access](../use/keys.md#get-your-first-key) gives users these steps.
+4. Later, **Check active keys** for the user. If the onboarding key is still active, either let its short lifetime expire it or revoke that one key on the host with `scripts/pricetag/maas-key revoke --subject USER --key-id ID`. **Revoke all keys** also revokes the user's new key.
+
+The short lifetime is the safety net: an onboarding key that leaks or is never revoked stops working on its own. A dashboard session opened with it can last up to seven days; see [offboarding](#offboarding-and-scope).
+
 ## RHEL published profile
 
 Run from the reviewed Mini checkout **on the RHEL host**:

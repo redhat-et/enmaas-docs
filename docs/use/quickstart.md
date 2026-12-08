@@ -14,8 +14,10 @@ printf '\n'
 export ENMAAS_KEY
 ```
 
-Ask your deployment administrator privately for an ordinary inference key and
-the gateway origin. See [keys and access](keys.md) for onboarding and rotation.
+Your deployment administrator gives you the gateway origin and either an
+ordinary inference key or a short-lived onboarding key. With an onboarding key,
+first [create your own key in the dashboard](keys.md#get-your-first-key), then
+load that key here. See [keys and access](keys.md) for rotation.
 
 ## Choose the service and model
 
