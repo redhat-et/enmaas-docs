@@ -69,6 +69,15 @@ validation:
 nav:
   - Home: index.md
   - Why EnMaaS: why/index.md
+  - Deploy EnMaaS:
+      - Choose a deployment: deploy/index.md
+      - Architecture: deploy/architecture.md
+      - OpenShift and Helm: deploy/openshift.md
+      - RHEL and Podman: deploy/rhel.md
+      - AWS test host: deploy/aws.md
+      - TLS and networking: deploy/tls-networking.md
+      - Providers and models: deploy/providers.md
+      - Deployment validation: deploy/validation.md
   - Use EnMaaS:
       - First connection: use/quickstart.md
       - Keys and access: use/keys.md
@@ -84,15 +93,6 @@ nav:
       - Codex CLI: clients/codex.md
       - Claude Code: clients/claude-code.md
       - ChatGPT desktop: clients/chatgpt-desktop.md
-  - Deploy EnMaaS:
-      - Choose a deployment: deploy/index.md
-      - Architecture: deploy/architecture.md
-      - OpenShift and Helm: deploy/openshift.md
-      - RHEL and Podman: deploy/rhel.md
-      - AWS test host: deploy/aws.md
-      - TLS and networking: deploy/tls-networking.md
-      - Providers and models: deploy/providers.md
-      - Deployment validation: deploy/validation.md
   - Guides:
       - Architecture walkthrough: quickstarts/architecture-walkthrough/README.md
       - Deployment methods: deployment-methods.md

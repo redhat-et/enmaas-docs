@@ -50,11 +50,11 @@ flowchart TB
 
     [Keys and access](../use/keys.md)
 
--   **Budgets in dollars, enforced up front**
+-   **Budgets in dollars, checked before each request**
 
     ---
 
-    Each user has a monthly USD allowance. Over budget, the gateway refuses the request before the provider is called, so the refusal costs nothing.
+    Each user has a monthly USD allowance. Over budget, the gateway refuses the request before the provider is called, so the refusal costs nothing. Cached admission and concurrent requests can overshoot the allowance slightly, so it is not a hard spending cap.
 
     [Users, keys and budgets](../operate/users-budgets.md)
 
@@ -122,7 +122,7 @@ Results from hands-on runs of Mini's PriceTag profile, each on the stated platfo
 
 1. Open the administrator dashboard: users, budgets and the usage overview.
 2. As a user, run a coding client with a personal key and ask one question. The request appears in Usage with its cost.
-3. Lower that user's budget below what they've spent. The next request gets 429, and the denied request appears at $0.
+3. Lower that user's budget below what they've spent, wait about 15 seconds for the policy cache to refresh, and send another request to a paid model that is not on the post-limit list. It gets 429, and the denied request appears at $0. Use an ordinary user, not an administrator.
 4. Revoke the user's keys. The client gets 401 on its next request.
 
 The [UI demo walkthrough](../quickstarts/remote-gateway-pricetag/demo.md) sets up the same scenario with sample users.
