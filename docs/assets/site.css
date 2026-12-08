@@ -63,3 +63,9 @@
 [data-md-color-scheme="slate"] .md-typeset .admonition.question, [data-md-color-scheme="slate"] .md-typeset details.question { border-color: #f56e6e; }
 [data-md-color-scheme="slate"] .md-typeset .question > .admonition-title::before, [data-md-color-scheme="slate"] .md-typeset .question > summary::before { background-color: #f56e6e; }
 [data-md-color-scheme="slate"] .md-typeset .question > .admonition-title, [data-md-color-scheme="slate"] .md-typeset .question > summary { background-color: rgba(245, 110, 110, .1); }
+/* Header tabs: Material dims inactive tabs to 70% opacity (~2.6:1 on red-50). Keep all tabs fully
+   white and a little heavier; mark the current tab with weight and an underline instead. */
+.md-tabs__link { opacity: 1; font-weight: 500; }
+.md-tabs__link:hover, .md-tabs__link:focus { text-decoration: underline; text-underline-offset: .3rem; }
+.md-tabs__item--active .md-tabs__link { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3rem; }
+.md-header__topic { font-weight: 600; }
