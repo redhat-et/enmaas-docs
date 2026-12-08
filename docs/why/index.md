@@ -86,14 +86,14 @@ flowchart TB
 
 ## What we have seen in testing
 
-Results from hands-on runs of Mini's PriceTag profile. Each was observed on the stated platform; see [compatibility and evidence](../operate/compatibility.md) for exact revisions.
+Results from hands-on runs of Mini's PriceTag profile, each on the stated platform and revision. Later revisions need their own checks; [compatibility and evidence](../operate/compatibility.md) records the current validated deployment.
 
 | Question | What happened | Where |
 | --- | --- | --- |
-| Is the budget really enforced? | Over budget, requests returned **429** with **$0** recorded; raising the budget restored access | RHEL 10.3, December 2026 |
-| Can I trust the dollar amounts? | Recorded tokens × the listed rates reproduced the dashboard figures; the dashboard rounds to cents, the API keeps full precision | RHEL 10.3, December 2026 |
-| Does revocation take effect immediately? | The next request with a revoked key returned **401**; keys are validated on every request | RHEL 10.3, December 2026 |
-| Does history survive key changes? | After deactivation, reactivation and a new key, the user's earlier usage was still there | RHEL 10.3, December 2026 |
+| Is the budget really enforced? | Over budget, requests returned **429** with **$0** recorded; raising the budget restored access | RHEL 10.3, Mini `537a856`, December 2026 |
+| Can I trust the dollar amounts? | Recorded tokens × the listed rates reproduced the dashboard figures; the dashboard rounds to cents, the API keeps full precision | RHEL 10.3, Mini `537a856` and PriceTag `e4ba826`, December 2026 |
+| Does revocation take effect immediately? | The next request with a revoked key returned **401**; keys are validated on every request | RHEL 10.3, Mini `537a856`, December 2026 |
+| Does history survive key changes? | After deactivation, reactivation and a new key, the user's earlier usage was still there | RHEL 10.3, Mini `537a856`, December 2026 |
 | Does the full deployment work? | Real-provider install and acceptance checks at Mini `ad35641` | RHEL 9.8, 2026-12-08 ([details](../operate/compatibility.md)) |
 
 ## Questions customers ask
