@@ -64,6 +64,30 @@
           }
         }
       }
+    },
+    "enmaas": {
+      "name": "EnMaaS",
+      "package": "@ai-sdk/openai-compatible",
+      "settings": {
+        "baseURL": "https://api.example.com/v1",
+        "apiKey": "{env:ENMAAS_KEY}"
+      },
+      "env": [
+        "ENMAAS_KEY"
+      ],
+      "compatibility": {
+        "maxTokensField": "max_completion_tokens",
+        "streamUsage": true
+      },
+      "models": {
+        "gpt-5.4-mini": {
+          "modelID": "openai/gpt-5.4-mini",
+          "limit": {
+            "context": 400000,
+            "output": 128000
+          }
+        }
+      }
     }
   }
 }

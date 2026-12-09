@@ -28,7 +28,43 @@ Follow the [shared endpoint and credential setup](index.md#prepare-the-endpoint-
 }
 ```
 
-This routes the hosted model through the provider's OpenAI-compatible Chat Completions implementation, to `/v1/chat/completions`. The downloadable file also maps `deepseek/deepseek-flash` and `meta/muse-spark-open` to the exact hosted IDs. These provider IDs merge with OpenCode's catalog; other catalog entries may appear and need not be available through EnMaaS. GLM is text-only even if a catalog entry suggests otherwise. The supplied recipe relies on v2's built-in provider packages and model metadata; inspect the selected model before using images.
+This routes the hosted model through the provider's OpenAI-compatible Chat Completions implementation, to `/v1/chat/completions`. The downloadable file also maps `deepseek/deepseek-flash` and `meta/muse-spark-open` to the exact hosted IDs. These provider IDs merge with OpenCode's catalog; other catalog entries may appear and need not be available through EnMaaS. GLM is text-only even if a catalog entry suggests otherwise. The supplied recipe relies on v2's built-in provider packages for those family IDs; inspect the selected model before using images.
+
+### OpenAI models and provider IDs OpenCode does not ship
+
+Two more keys are needed for an OpenAI model, or for any provider ID that is not already in OpenCode's catalog:
+
+- `package`: `"@ai-sdk/openai-compatible"`. Without it OpenCode cannot resolve an unknown provider ID and the model never appears.
+- `compatibility.maxTokensField`: `"max_completion_tokens"`. The gateway passes request parameters through, and OpenAI models reject `max_tokens` with HTTP 400 `Unsupported parameter: 'max_tokens' ... Use 'max_completion_tokens' instead`.
+
+```json
+{
+  "model": "enmaas/gpt-5.4-mini",
+  "providers": {
+    "enmaas": {
+      "name": "EnMaaS",
+      "package": "@ai-sdk/openai-compatible",
+      "settings": {
+        "baseURL": "https://api.example.com/v1",
+        "apiKey": "{env:ENMAAS_KEY}"
+      },
+      "env": ["ENMAAS_KEY"],
+      "compatibility": {
+        "maxTokensField": "max_completion_tokens",
+        "streamUsage": true
+      },
+      "models": {
+        "gpt-5.4-mini": {
+          "modelID": "openai/gpt-5.4-mini",
+          "limit": {"context": 400000, "output": 128000}
+        }
+      }
+    }
+  }
+}
+```
+
+The download also carries this `enmaas` entry, so the same file covers both the family providers above and the gateway's OpenAI aliases. `streamUsage` keeps token counts in streamed responses, which is what metering charges; leave it on unless you know the upstream omits usage. Take `limit` from the alias in `/v1/models` (`praxis.context` and `praxis.output`), not from the vendor's published maximum.
 
 ## Launch and smoke test
 
