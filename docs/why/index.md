@@ -54,7 +54,7 @@ flowchart TB
 
     ---
 
-    Each user has a monthly USD allowance. Over budget, the gateway refuses the request before the provider is called, so the refusal costs nothing. Cached admission and concurrent requests can overshoot the allowance slightly, so it is not a hard spending cap.
+    Each user has a monthly USD allowance. Over budget, the gateway refuses the request before the provider is called, so the refusal costs nothing. Cached admission and in-flight requests can overshoot the allowance, and this release sets no bound on how far, so it is not a hard spending cap.
 
     [Users, keys and budgets](../operate/users-budgets.md)
 
@@ -116,7 +116,7 @@ Results from hands-on runs of Mini's PriceTag profile, each on the stated platfo
 
 ??? question "How do we know who used what?"
 
-    Every forwarded request is recorded with the user, model, token counts and cost. Administrators see everything, managers see their reports, and users see their own usage.
+    Usage that the gateway reports and the metering service accounts for is attributed to the user, model, token counts and cost. Administrators see everything, managers see their reports, and users see their own usage.
 
 ## Show it in five minutes
 
