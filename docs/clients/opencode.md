@@ -44,7 +44,8 @@ that is not already in OpenCode's catalog:
 - `limit`: `praxis.context` and `praxis.output` from that alias, not the vendor's
   published maximum.
 
-OpenAI models also reject `max_tokens` with HTTP 400 `Unsupported parameter:
+The newer OpenAI models used in this example also reject `max_tokens`
+with HTTP 400 `Unsupported parameter:
 'max_tokens' ... Use 'max_completion_tokens' instead`. OpenCode streams this
 recipe's requests and does not send that field on its own, so
 `compatibility.maxTokensField` is a guard rather than a requirement: it forces
