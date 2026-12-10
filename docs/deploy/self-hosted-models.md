@@ -191,6 +191,14 @@ The endpoint must have **no `/v1`, trailing slash, query or credentials**. Regis
 
 ### CLI
 
+This path requires repository access to `redhat-et/enmaas-cli` and authenticated
+Git on your workstation. The CLI repository is internal and cannot be cloned
+anonymously. Before using the HTTPS clone command below, configure your Git
+credential helper for a GitHub account with repository access, including any
+required organization SSO authorization. Keep tokens out of clone URLs and
+commands. If you do not have this access, use the **Operator UI** above; it does
+not require a CLI checkout or build.
+
 Build the [reviewed CLI registration revision](https://github.com/redhat-et/enmaas-cli/tree/b68e2eba53c73402cfcb1ca175f28d8961e252c9) on a workstation with Git, Make and a Go toolchain matching its `go.mod`. Use a separate checkout from any older CLI build:
 
 ```bash
