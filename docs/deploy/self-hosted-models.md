@@ -264,7 +264,24 @@ If a mutation times out or the CLI reports **unconfirmed**, reconcile with `mode
 
 Live fault tests on Mini `a5580a4` restored all seven managed configuration files, their metadata and prior pricing after an activation failure, reactivated the gateway and cleaned the failed candidate secret. A separate commit-marker durability failure left the consistent new configuration active, blocked registry startup and mutations, and was explicitly recovered to the saved configuration and price. Normal CLI registration passed on that revision; all 20 gateway acceptance checks passed again after deploying the final Mini `aeda46e` revision.
 
-Durable root-private backups and transaction manifests live under `/etc/praxis-pricetag/registry/transactions/`. A pending journal **or a `recovery-required` guard** blocks startup and mutations until an operator resolves it. If publishing the committed marker fails its durability check, the new configuration stays active; the registry does not start an unsafe automatic rollback. A manifest can therefore say `committed` while its adjacent recovery guard still requires intervention. Before startup or another mutation, the registry also resyncs every transaction directory: if guard removal was visible but its directory sync failed, an absent guard alone does not establish durability. A failed resync blocks startup and mutations without changing the active files; a successful resync permits normal operation when no pending or guarded journal remains. Inspect the transaction and identify the exact pending or guarded manifest, then on the gateway run:
+Durable root-private backups and transaction manifests live under `/etc/praxis-pricetag/registry/transactions/`. A pending journal **or a `recovery-required` guard** blocks startup and mutations until an operator resolves it. If publishing the committed marker fails its durability check, the new configuration stays active; the registry does not start an unsafe automatic rollback. A manifest can therefore say `committed` while its adjacent recovery guard still requires intervention. Before startup or another mutation, the registry also resyncs every transaction directory: if guard removal was visible but its directory sync failed, an absent guard alone does not establish durability. A failed resync blocks startup and mutations without changing the active files; a successful resync permits normal operation when no pending or guarded journal remains.
+
+### Retry a failed directory resync
+
+If resync fails with no pending journal or visible recovery guard, inspect the private registry service and host storage logs and check access to the transaction directories. Correct the underlying filesystem, storage or permission problem preventing directory sync, retaining the transaction manifests and backups. Then on the gateway retry startup, clearing any systemd start-limit failure first:
+
+```bash
+sudo journalctl -u model-registry.service -n 60 --no-pager
+sudo systemctl reset-failed model-registry.service
+sudo systemctl restart model-registry.service
+sudo systemctl status model-registry.service --no-pager
+```
+
+Startup retries the transaction-directory resync. Once it succeeds and no pending or guarded journal remains, normal operation resumes with the active configuration intact. This case needs no `recover --transaction` target; an unguarded `committed` manifest is not eligible for explicit recovery. If resync still fails, preserve the transaction state and resolve that error before retrying. After startup, verify the authenticated registry list, gateway aliases and accounting again.
+
+### Recover a pending or guarded transaction
+
+If a pending journal or recovery guard is present, inspect the transaction and identify its exact manifest, then on the gateway run:
 
 ```bash
 sudo scripts/pricetag/model-registry recover \
