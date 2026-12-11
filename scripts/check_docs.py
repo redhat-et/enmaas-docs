@@ -12,7 +12,7 @@ PUBLIC_REFERENCE_HOSTS = {
     'github.com', 'developers.openai.com', 'code.claude.com', 'opencode.ai',
     'api.openai.com', 'api.anthropic.com', 'platform.claude.com',
     'api-docs.deepseek.com', 'docs.z.ai', 'huggingface.co',
-    'aws.amazon.com', 'learn.microsoft.com', 'docs.vllm.ai',
+    'aws.amazon.com', 'learn.microsoft.com',
 }
 PLACEHOLDER = re.compile(r'[$%{}\[\]<>]')
 TEMPLATE_HOST = re.compile(r'[A-Z0-9_-]+')

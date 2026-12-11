@@ -31,7 +31,7 @@ Review the source's `configs/pricetag/provider-models.json` before provisioning.
 
 ## RHEL: register a private GPU backend
 
-For an already serving private vLLM backend, follow [self-hosted models](self-hosted-models.md). That source-candidate workflow covers GPU deployment, root-only backend credentials, and registration through a local operator UI or CLI. Registration manages routing and accounting; model downloads and GPU lifecycle remain on the backend host. Its RHEL-only registry does not change OpenShift provider configuration.
+For an already serving private vLLM backend, follow [self-hosted models](self-hosted-models.md). That source-candidate workflow covers root-only backend credentials and registration through a local operator UI. Registration manages routing and accounting; model downloads and GPU lifecycle remain with the backend. Its RHEL-only registry does not change OpenShift provider configuration.
 
 ## Pricing and enforcement
 
