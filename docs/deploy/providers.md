@@ -29,6 +29,10 @@ Use `--external-api openai` or `anthropic` with only that endpoint when appropri
 
 Review the source's `configs/pricetag/provider-models.json` before provisioning. Its per-API rows specify upstream model ID, context tokens and output tokens. Validate JSON, use the backend's actual limits, and preserve any other models you need. Generated gateway aliases can differ from raw upstream IDs; inspect the deployment's catalog and route configuration before selecting a client model.
 
+## RHEL: register a private GPU backend
+
+For an already serving private vLLM backend, follow [self-hosted models](self-hosted-models.md). That source-candidate workflow covers root-only backend credentials and registration through a local operator UI. Registration manages routing and accounting; model downloads and GPU lifecycle remain with the backend. Its RHEL-only registry does not change OpenShift provider configuration.
+
 ## Pricing and enforcement
 
 PriceTag loads its pricing catalog separately from model discovery. `/v1/models` does not establish a billing rate. Inspect pricing for every enabled model, including token categories, cache usage and zero-price entries. A model priced at zero can consume no USD budget while still counting against another configured token or rate policy.

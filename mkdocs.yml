@@ -77,6 +77,7 @@ nav:
       - AWS test host: deploy/aws.md
       - TLS and networking: deploy/tls-networking.md
       - Providers and models: deploy/providers.md
+      - Self-hosted models: deploy/self-hosted-models.md
       - Deployment validation: deploy/validation.md
   - Use EnMaaS:
       - First connection: use/quickstart.md

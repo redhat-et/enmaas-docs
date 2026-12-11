@@ -10,6 +10,18 @@ The guides are checked against the following reviewed source snapshots. Source r
 | Supplied hosted-service profile | Reviewed 2026-12-02 | Three hosted model IDs, dialects, authentication, request/context limits and known response behavior |
 | Supplied client configuration snapshot | Reviewed 2026-12-02 | Six client recipes and sanitized JSON/TOML downloads; version scope is stated on each page |
 
+## Self-hosted model workflow sources
+
+The 2026-12-02 [GPU registration evaluation](compatibility.md#self-hosted-gpu-registration) adds these sources without changing the earlier baselines:
+
+| Source | Revision / scope | Used for |
+| --- | --- | --- |
+| [Mini operator registry](https://github.com/redhat-et/enmaas-mini/tree/aeda46e3cbd09bac10ab3b3c5d5c0926237148e8) | `aeda46e`, [Mini PR #88](https://github.com/redhat-et/enmaas-mini/pull/88), feature `dc2e5d1` plus readiness and reviewed durability/cleanup repairs | Root install, UI/API fields, private backend allowlist, credentials, active config patching, flat input/cache rates, pending/guarded transaction recovery, startup/mutation directory-resync barriers and candidate-secret cleanup |
+| [PriceTag PR #172](https://github.com/redhat-et/pricetag-metering/pull/172), [MaaS PR #3](https://github.com/redhat-et/maas-api/pull/3) | Evaluation sources [`28cbf2c`](https://github.com/redhat-et/pricetag-metering/commit/28cbf2cdf36d95010e9dadbd00c4bd03f50dcfe2) and [`36f4b13`](https://github.com/redhat-et/maas-api/commit/36f4b13e1ba230aa66cb8b59e822169333cfe9c7) | Locally built gateway service candidates; existing image-release gates still apply |
+| Private deployment journal and probes | Live evaluation 2026-12-02; raw evidence retained privately | GPU runtime and network/authentication observations, API usage, real UI and gateway accounting checks, activation and commit-marker fault/recovery tests on `a5580a4`, plus guard-removal resync fault testing and final gateway acceptance on `aeda46e` |
+
+The public guide uses a placeholder private backend address and excludes cloud account/resource IDs, actual addresses, hostnames, credentials and the backend launch recipe. Neither source commits nor successful runtime checks imply a released or supported product combination.
+
 ## How to interpret examples
 
 Deployment endpoints and user addresses use reserved example domains. Source-control and public official documentation links retain their real public hosts. Internal onboarding portals, actual service/cluster names, instance addresses, provider credentials and user keys are omitted.

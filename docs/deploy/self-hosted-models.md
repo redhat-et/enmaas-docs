@@ -1,0 +1,137 @@
+# Register a self-hosted model through the operator UI
+
+This guide registers an **already serving private backend** — for example a vLLM container on a GPU host — with a **RHEL / Podman EnMaaS gateway** through the local operator UI. The registry manages routing, credentials and accounting; the UI never uploads weights, downloads models or manages GPUs. Deploying and launching the backend is out of scope: bring it up through your approved process, confirm it answers its own routes and authenticated checks, and register the result here.
+
+!!! warning "Source candidate, not the published installer baseline"
+
+    This workflow was exercised on 2026-12-02 with locally built service candidates. It requires [Mini PR #88](https://github.com/redhat-et/enmaas-mini/pull/88), with the service requirements described in [compatibility and evidence](../operate/compatibility.md#self-hosted-gpu-registration). Existing published default images are not proven to contain the required service repairs. This root operator registry is RHEL-only; OpenShift registration and chart UI deployment are unchanged.
+
+All domains below are examples. **`10.0.0.4` is an explicit placeholder private backend IP**: replace it consistently in the backend allowlist and the registration. Keep actual infrastructure identifiers and credentials outside this repository.
+
+Before registering, confirm from the backend's own network path:
+
+- Authenticated `GET /v1/models` returns the backend's served model ID.
+- Chat Completions and Responses return an answer and nonzero usage.
+- An invalid upstream bearer gets HTTP 401 on all three routes, and the listener is not publicly reachable.
+
+Use a protected key file in your probe client, never a literal bearer in a command. These direct checks passed in the recorded deployment; gateway acceptance is a separate step below.
+
+## 1. Install the local operator registry on RHEL
+
+Start with a working [RHEL gateway](rhel.md) containing the qualified service changes. Use a root-owned checkout of the [reviewed Mini registry source](https://github.com/redhat-et/enmaas-mini/tree/aeda46e3cbd09bac10ab3b3c5d5c0926237148e8), retaining its helper modules and web assets together. The system service runs code from that checkout: protect it and its parent directories against unprivileged writes, and retain it after installation.
+
+On the **gateway host**, prepare the registry secret directory:
+
+```bash
+sudo install -d -o root -g root -m 0700 /etc/praxis-pricetag/registry
+```
+
+Securely place the backend's upstream key at `/etc/praxis-pricetag/registry/qwen-upstream.key`, root-owned `0600`, through your approved secret channel. All parent directories must be root-owned, not writable by other users and free of symlink traversal. The UI receives the alias `qwen`, never this key or its file contents.
+
+Create `/root/model-registry-config.json`, root-owned `0600`, containing exactly:
+
+```json
+{
+  "allowed_backends": ["10.0.0.4/32"],
+  "credentials": {
+    "qwen": "/etc/praxis-pricetag/registry/qwen-upstream.key"
+  }
+}
+```
+
+From the reviewed checkout, run:
+
+```bash
+sudo scripts/pricetag/model-registry install \
+  --config /root/model-registry-config.json
+sudo systemctl status model-registry.service --no-pager
+```
+
+Installation creates a separate root operator bearer at `/etc/praxis-pricetag/registry/operator-token` (`0600`) and starts the **system** `model-registry.service` on `127.0.0.1:18088`. It waits up to 30 seconds for an authenticated registry list response before reporting success. Reinstallation preserves existing operator token and registry state.
+
+The operator token, upstream key and ordinary gateway inference key are **three distinct credentials**. This service can change routing and pricing; keep its token in approved operator storage. It has no public gateway route. Do not publish port 18088 or deploy it as a chart UI. The gateway itself remains managed through the existing rootless service helpers; `sudo systemctl` here refers to the registry, not a rootless gateway unit.
+
+## 2. Connect through SSH and register
+
+On your **workstation**, keep this tunnel open:
+
+```bash
+ssh -N -L 127.0.0.1:18088:127.0.0.1:18088 ec2-user@gateway.example.com
+```
+
+The initial backend contract accepts only an allowlisted **RFC1918 IPv4 literal HTTP origin**, with an explicit `/32` in the root config. Backend DNS and TLS origins are not supported by this implementation. The private network and security-group boundary are therefore required.
+
+### Operator UI
+
+Open `http://127.0.0.1:18088/`, enter the operator bearer through the token input and select **Connect**. The token input clears and the UI retains the credential in memory only; reconnect after reload. Retrieve the token through your approved private channel without placing it in screenshots, URLs or logs.
+
+Fill the eight fields:
+
+| Field | Value |
+| --- | --- |
+| ID | `local/qwen3.8-27b-int4` |
+| Upstream model | `qwen3.8-27b-int4` |
+| Endpoint | `http://10.0.0.4:8000` |
+| Context | `32768` |
+| Output | `8192` |
+| Credential alias | `qwen` |
+| Input USD per million | `0.10` |
+| Output USD per million | `0.30` |
+
+The endpoint must have **no `/v1`, trailing slash, query or credentials**. Register, inspect the returned row, and verify the gateway as described below. Update the same ID to change its definition; remove it only when you intend to withdraw that route. UI registration, update and removal were exercised against the real deployment.
+
+The two rates are explicit **example accounting rates**, not infrastructure costs. Zero is allowed; otherwise use at most four decimal places and no more than `999999.9999`. All input categories, including cached input, use the input rate; there is no automatic cache discount. Discovery does not set pricing independently of registration.
+
+The registry authenticates its `/v1/models` probe and confirms the upstream ID and sufficient `max_model_len`. It validates the candidate Praxis config before activation, preserves existing filters, authentication, static catalog entries and pricing, and adds the managed model's routing, credential and accounting configuration. Changes restart the gateway and can briefly interrupt requests. A successful registration is not a substitute for inference and ledger validation.
+
+## 3. Verify through the gateway as an ordinary user
+
+Clear the operator token and use a separately issued ordinary inference key with the gateway's approved CA. Send the **gateway alias** `local/qwen3.8-27b-int4`, not the bare upstream model name. Follow [deployment validation](validation.md) and verify:
+
+1. The catalog advertises the alias with the configured limits; Chat Completions and Responses return model output and usage. Exercise streaming separately.
+2. PriceTag records positive spend at the configured nonzero rates, attributed to the ordinary user; the quota API agrees with ledger usage.
+3. Anonymous and invalid-key inference return 401. A bare upstream-model spoof is denied. The unsupported Anthropic model request returns 404, and the registry API is unavailable through the public gateway (404).
+4. Previously configured mock or provider aliases still work; registration must not silently replace existing routes or authentication.
+
+The final acceptance run passed 20/20 checks in the evaluated candidate stack. They establish the recorded workflow, not production readiness for every image/client/backend combination. See the exact [qualification boundaries](../operate/compatibility.md#self-hosted-gpu-registration).
+
+## Update, removal and recovery
+
+To update, register the same ID with the full eight-field definition and verify again. For deliberate removal, remove that ID in the UI and confirm the returned list no longer contains the route. Removal was exercised against the real deployment.
+
+Removal withdraws the route, not the backend. Historical ledger/pricing rows remain. Previously committed Podman secrets are retained while saved configurations need them for rollback; re-adding the same managed ID is supported. The registry rejects ownership conflicts with unmanaged historical prices and shared upstream mappings rather than taking them over.
+
+If a mutation times out or reports **unconfirmed**, reconcile with the authenticated registry list, gateway discovery and accounting before retrying. Do not add automatic retries. A failed client confirmation does not prove the server rolled back.
+
+Live fault tests on Mini `a5580a4` restored all seven managed configuration files, their metadata and prior pricing after an activation failure, reactivated the gateway and cleaned the failed candidate secret. A separate commit-marker durability failure left the consistent new configuration active, blocked registry startup and mutations, and was explicitly recovered to the saved configuration and price. Normal registration passed on that revision; all 20 gateway acceptance checks passed again after deploying the final Mini `aeda46e` revision.
+
+Durable root-private backups and transaction manifests live under `/etc/praxis-pricetag/registry/transactions/`. A pending journal **or a `recovery-required` guard** blocks startup and mutations until an operator resolves it. If publishing the committed marker fails its durability check, the new configuration stays active; the registry does not start an unsafe automatic rollback. A manifest can therefore say `committed` while its adjacent recovery guard still requires intervention. Before startup or another mutation, the registry also resyncs every transaction directory: if guard removal was visible but its directory sync failed, an absent guard alone does not establish durability. A failed resync blocks startup and mutations without changing the active files; a successful resync permits normal operation when no pending or guarded journal remains.
+
+### Retry a failed directory resync
+
+If resync fails with no pending journal or visible recovery guard, inspect the private registry service and host storage logs and check access to the transaction directories. Correct the underlying filesystem, storage or permission problem preventing directory sync, retaining the transaction manifests and backups. Then on the gateway retry startup, clearing any systemd start-limit failure first:
+
+```bash
+sudo journalctl -u model-registry.service -n 60 --no-pager
+sudo systemctl reset-failed model-registry.service
+sudo systemctl restart model-registry.service
+sudo systemctl status model-registry.service --no-pager
+```
+
+Startup retries the transaction-directory resync. Once it succeeds and no pending or guarded journal remains, normal operation resumes with the active configuration intact. This case needs no `recover --transaction` target; an unguarded `committed` manifest is not eligible for explicit recovery. If resync still fails, preserve the transaction state and resolve that error before retrying. After startup, verify the authenticated registry list, gateway aliases and accounting again.
+
+### Recover a pending or guarded transaction
+
+If a pending journal or recovery guard is present, inspect the transaction and identify its exact manifest, then on the gateway run:
+
+```bash
+sudo scripts/pricetag/model-registry recover \
+  --transaction /etc/praxis-pricetag/registry/transactions/change-EXACT/manifest.json
+sudo systemctl restart model-registry.service
+```
+
+`change-EXACT` is a placeholder for that transaction, not a glob. Recovery accepts a pending journal or a guarded terminal journal, restores saved configuration and the prior owned price, reactivates the gateway, and clears the guard after recording durable completion. Newly created historical price rows may remain. A failed preflight creates no candidate secret. After a confirmed rollback or explicit recovery, the registry removes the failed candidate secret only when no transaction needs recovery and neither managed unit references it; if cleanup cannot be confirmed, retain the transaction metadata for reconciliation. This cleanup does not remove previously committed keys that saved configurations may still require. Retain backups and those keys until authenticated registry, gateway, existing aliases and accounting checks pass and the rollback copies are deliberately retired. See also [upgrades and recovery](../operate/upgrades.md).
+
+## Withdraw the registration before retiring the backend
+
+Stopping or retiring the backend breaks its registered model route but does not stop the RHEL gateway. Remove the model registration before withdrawing service so clients do not discover an unavailable model. Backend decommissioning itself is out of scope for this guide; handle it through your approved infrastructure process and check for retained credentials.
