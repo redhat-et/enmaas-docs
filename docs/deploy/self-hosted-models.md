@@ -57,7 +57,9 @@ The operator token, upstream key and ordinary gateway inference key are **three 
 
 ## 2. Connect through SSH and register
 
-On your **workstation**, keep this tunnel open:
+Before opening the tunnel or retrieving the registry certificate, obtain the gateway's SSH host-key SHA256 fingerprint through a trusted channel, such as its cloud/serial console or an administrator who has independently verified it. Compare that fingerprint with the key offered by SSH, and record it in your workstation's `known_hosts` only after it matches. If a key is already saved, verify its fingerprint against the same trusted source; an unverified first-contact key saved during installation is not trusted. Stop and investigate any mismatch.
+
+On your **workstation**, use that verified host key and keep this tunnel open:
 
 ```bash
 ssh -N -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes \
@@ -66,16 +68,27 @@ ssh -N -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes \
 
 ### Trust the registry certificate
 
-Use the gateway SSH host key verified during installation. In a separate workstation terminal, retrieve **only the public registry certificate** through that trusted connection:
+In a separate **workstation Bash terminal**, retrieve **only the public registry certificate** through that trusted connection. As in the [RHEL certificate procedure](rhel.md), the interactive SSH step lets `sudo` prompt for a password and stages the public certificate in the gateway login user's home directory before copying it locally:
 
 ```bash
-umask 077
-ssh -o StrictHostKeyChecking=yes ec2-user@gateway.example.com \
-  'sudo cat /etc/praxis-pricetag/registry/tls.pem' > registry.pem
-openssl x509 -in registry.pem -noout -subject -dates -fingerprint -sha256
+GATEWAY_HOST=ec2-user@gateway.example.com
+SSH_OPTS=(-o StrictHostKeyChecking=yes -o ForwardAgent=no)
+(
+  set -e
+  umask 077
+  CERT_TMP=$(mktemp ./registry.pem.XXXXXX)
+  trap 'rm -f -- "$CERT_TMP"' EXIT
+  ssh -t "${SSH_OPTS[@]}" "$GATEWAY_HOST" \
+    'sudo install -m 0644 /etc/praxis-pricetag/registry/tls.pem "$HOME/enmaas-registry-public.pem"'
+  scp "${SSH_OPTS[@]}" "$GATEWAY_HOST:enmaas-registry-public.pem" "$CERT_TMP"
+  openssl x509 -in "$CERT_TMP" -noout -subject -dates -fingerprint -sha256
+  mv -- "$CERT_TMP" registry.pem
+  ssh "${SSH_OPTS[@]}" "$GATEWAY_HOST" \
+    'rm -f -- "$HOME/enmaas-registry-public.pem"'
+)
 ```
 
-Stop if either command fails. Trust this certificate using your approved browser/OS certificate procedure, then open **`https://127.0.0.1:18088/`**. API clients must use the same certificate as their trust anchor. Do not click through certificate warnings or use an insecure TLS override: an SSH tunnel authenticates the host but does not prove which process owns a local port. The registry has no HTTP fallback. Never copy `tls-key.pem` to the workstation.
+Stop if any command fails. Trust this certificate using your approved browser/OS certificate procedure, then open **`https://127.0.0.1:18088/`**. API clients must use the same certificate as their trust anchor. Do not click through certificate warnings or use an insecure TLS override: an SSH tunnel authenticates the host but does not prove which process owns a local port. The registry has no HTTP fallback. Never copy `tls-key.pem` to the workstation.
 
 The certificate is valid for 365 days. Inspect expiry before maintenance, retain a protected backup of the pair, and coordinate replacement, trusted distribution and a registry restart before it expires. Reinstallation does not silently rotate identities. If a previous plaintext deployment may have exposed its operator bearer, rotate that credential and restart the registry as part of the upgrade.
 
