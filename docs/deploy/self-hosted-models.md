@@ -4,7 +4,11 @@ This guide registers an **already serving private backend** — for example a vL
 
 !!! warning "Source candidate, not the published installer baseline"
 
-    This workflow was exercised on 2026-12-02 with locally built service candidates. It requires [Mini PR #88](https://github.com/redhat-et/enmaas-mini/pull/88), with the service requirements described in [compatibility and evidence](../operate/compatibility.md#self-hosted-gpu-registration). Existing published default images are not proven to contain the required service repairs. This root operator registry is RHEL-only; OpenShift registration and chart UI deployment are unchanged.
+    This workflow requires draft [Mini PR #88](https://github.com/redhat-et/single-server-ai-gw/pull/88), installed separately on the gateway. A 2026-12-02 evaluation used locally built service candidates; a 2026-12-14 Qwen3-8B evaluation also passed with the exact published service pins recorded in [compatibility and evidence](../operate/compatibility.md#qwen3-8b-with-published-service-pins). Those results qualify the recorded combinations, not every published version. This root operator registry is RHEL-only; OpenShift registration and chart UI deployment are unchanged.
+
+!!! warning "Open security findings in this draft"
+
+    The [operator registry audit](../operate/compatibility.md#operator-registry-security-audit) reproduced local HTTP service impersonation during a startup/reconnect window and unauthenticated slow-header exhaustion of the management request slots. Neither is fixed in the evaluated registry revision. Keep this a controlled evaluation on a trusted host; the UI and API are not a released management feature. SSH authenticates the host but does not authenticate which local process owns an unprivileged HTTP port.
 
 All domains below are examples. **`10.0.0.4` is an explicit placeholder private backend IP**: replace it consistently in the backend allowlist and the registration. Keep actual infrastructure identifiers and credentials outside this repository.
 
@@ -69,14 +73,16 @@ Fill the eight fields:
 
 | Field | Value |
 | --- | --- |
-| ID | `local/qwen3.8-27b-int4` |
-| Upstream model | `qwen3.8-27b-int4` |
+| ID | `local/qwen3-8b` |
+| Upstream model | `qwen3-8b` |
 | Endpoint | `http://10.0.0.4:8000` |
-| Context | `32768` |
-| Output | `8192` |
+| Context | `8192` |
+| Output | `2048` |
 | Credential alias | `qwen` |
 | Input USD per million | `0.10` |
 | Output USD per million | `0.30` |
+
+These example model IDs and limits match the 2026-12-14 Qwen3-8B evaluation. Use the exact served ID and supported context of your own backend. The output field is catalog metadata; it does not establish enforcement of a per-request output cap.
 
 The endpoint must have **no `/v1`, trailing slash, query or credentials**. Register, inspect the returned row, and verify the gateway as described below. Update the same ID to change its definition; remove it only when you intend to withdraw that route. UI registration, update and removal were exercised against the real deployment.
 
@@ -86,14 +92,14 @@ The registry authenticates its `/v1/models` probe and confirms the upstream ID a
 
 ## 3. Verify through the gateway as an ordinary user
 
-Clear the operator token and use a separately issued ordinary inference key with the gateway's approved CA. Send the **gateway alias** `local/qwen3.8-27b-int4`, not the bare upstream model name. Follow [deployment validation](validation.md) and verify:
+Clear the operator token and use a separately issued ordinary inference key with the gateway's approved CA. Send the **gateway alias** `local/qwen3-8b`, not the bare upstream model name. Follow [deployment validation](validation.md) and verify:
 
 1. The catalog advertises the alias with the configured limits; Chat Completions and Responses return model output and usage. Exercise streaming separately.
 2. PriceTag records positive spend at the configured nonzero rates, attributed to the ordinary user; the quota API agrees with ledger usage.
 3. Anonymous and invalid-key inference return 401. A bare upstream-model spoof is denied. The unsupported Anthropic model request returns 404, and the registry API is unavailable through the public gateway (404).
 4. Previously configured mock or provider aliases still work; registration must not silently replace existing routes or authentication.
 
-The final acceptance run passed 20/20 checks in the evaluated candidate stack. They establish the recorded workflow, not production readiness for every image/client/backend combination. See the exact [qualification boundaries](../operate/compatibility.md#self-hosted-gpu-registration).
+The 2026-12-14 Qwen3-8B evaluation passed 24 gateway checks. Playwright MCP exercised UI registration, confirmed removal and restoration; removal through the same system API used for initial registration was also verified. Both removed states disappeared from discovery and returned 404 for authenticated inference. These results establish the recorded workflow, not production readiness or resolution of the open security findings. See the exact [qualification boundaries](../operate/compatibility.md#qwen3-8b-with-published-service-pins).
 
 ## Update, removal and recovery
 

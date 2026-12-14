@@ -20,7 +20,13 @@ The 2026-12-02 [GPU registration evaluation](compatibility.md#self-hosted-gpu-re
 | [PriceTag PR #172](https://github.com/redhat-et/pricetag-metering/pull/172), [MaaS PR #3](https://github.com/redhat-et/maas-api/pull/3) | Evaluation sources [`28cbf2c`](https://github.com/redhat-et/pricetag-metering/commit/28cbf2cdf36d95010e9dadbd00c4bd03f50dcfe2) and [`36f4b13`](https://github.com/redhat-et/maas-api/commit/36f4b13e1ba230aa66cb8b59e822169333cfe9c7) | Locally built gateway service candidates; existing image-release gates still apply |
 | Private deployment journal and probes | Live evaluation 2026-12-02; raw evidence retained privately | GPU runtime and network/authentication observations, API usage, real UI and gateway accounting checks, activation and commit-marker fault/recovery tests on `a5580a4`, plus guard-removal resync fault testing and final gateway acceptance on `aeda46e` |
 
-The public guide uses a placeholder private backend address and excludes cloud account/resource IDs, actual addresses, hostnames, credentials and the backend launch recipe. Neither source commits nor successful runtime checks imply a released or supported product combination.
+The public guide uses a placeholder private backend address and excludes cloud account/resource IDs, actual addresses, hostnames, credentials and the backend launch recipe. The additional 2026-12-14 evaluation below preserves that boundary. Neither source commits nor successful runtime checks imply a released or supported product combination.
+
+## Additional Qwen3-8B qualification
+
+The [2026-12-14 evaluation](compatibility.md#qwen3-8b-with-published-service-pins) used Mini gateway baseline [`6bd24a6`](https://github.com/redhat-et/single-server-ai-gw/tree/6bd24a6f4852f393cd07e19d49ef79ac30f66fb2), registry implementation `aeda46e`, the published image digests recorded in compatibility, vLLM v0.30.0 and the exact Qwen3-8B revision recorded there. Real gateway API and Playwright MCP UI evidence covers registration and removal through both paths, restored inference and exact quota accounting. Raw state, credentials and infrastructure identifiers are retained privately.
+
+The [security audit report](https://github.com/redhat-et/single-server-ai-gw/blob/a81b5ed231481f88eb9abbf0cff45bafb305678d/docs/development/model-registry-security-audit.md) records two open findings on the evaluated registry code. Its documentation commit does not change the implementation or remediate those findings. Source pins and successful functional checks do not imply security approval or a release.
 
 ## How to interpret examples
 

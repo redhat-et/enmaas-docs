@@ -1,6 +1,6 @@
 # Compatibility and evidence
 
-**Reviewed: 2026-12-08.** This page separates the supplied hosted service
+**Baseline reviewed: 2026-12-08; Qwen3-8B registration and security audit: 2026-12-14.** This page separates the supplied hosted service
 profile, the current repository contracts and the boundaries observed in the
 most recent validation. It records one executed deployment and does not
 generalize that result to every later image or configuration.
@@ -76,3 +76,31 @@ After deploying Mini `aeda46e`, the final gateway acceptance run again passed **
 This evidence applies to that candidate stack. Run the [acceptance sequence](../deploy/self-hosted-models.md#3-verify-through-the-gateway-as-an-ordinary-user) again after selecting your exact commits, image digests and configuration. Registry unit/offline tests and a strict documentation build are separate from those runtime checks. Production load tests, an HTTPS registry reverse proxy and an OpenShift registry deployment were not evaluated.
 
 Separate OpenShift GPU connectivity and model validation were not performed and are out of scope for this guide. That qualification work was stopped; no OpenShift deployment procedure or completed qualification is claimed here.
+
+
+### Qwen3-8B with published service pins
+
+**Live evaluation: 2026-12-14.** A separate AWS deployment used the same registry implementation at Mini `aeda46e`, a RHEL gateway baseline of [`6bd24a6`](https://github.com/redhat-et/single-server-ai-gw/commit/6bd24a6f4852f393cd07e19d49ef79ac30f66fb2), and the published Praxis, MaaS, PriceTag and PostgreSQL digests in [image alignment](#image-alignment-at-this-review). No service image was replaced with one of the historical repair candidates. The gateway healthcheck override used port 9902 and survived registry mutations; this does not fix the published image's inherited healthcheck.
+
+| Component | Exact evaluated configuration |
+| --- | --- |
+| Model | [`Qwen/Qwen3-8B`](https://huggingface.co/Qwen/Qwen3-8B), revision `b968826d9c46dd6066d109eabc6255188de91218`, BF16, served as `qwen3-8b` |
+| Backend | Ubuntu 24.04 on `g5.4xlarge`, one A10G GPU; vLLM v0.30.0, linux/amd64 image `docker.io/vllm/vllm-openai@sha256:5f5e535216848d0c52159c8c13a0af04be5f6fe1a84e79914300610796f76d40` |
+| Limits | Backend context 8,192 tokens, one concurrent sequence; gateway alias `local/qwen3-8b`, catalog output metadata 2,048 |
+| Network | Private-interface HTTP backend; inference ingress restricted to the gateway security group; operator API on gateway loopback reached through SSH |
+| Accounting | Explicit example rates $0.10 per million input tokens and $0.30 per million output tokens, with cached input at the input rate; these are not AWS cost recovery rates |
+
+Direct backend discovery, Chat Completions, streaming Chat and Responses passed; anonymous and invalid keys returned 401 on discovery/chat/Responses. The final gateway acceptance run passed **24/24 checks**, including exact catalog limits, ordinary-user chat/streaming/Responses, authenticated-user ledger attribution and quota reconciliation, identity-spoof rejection, bare upstream-model rejection, unsupported Anthropic routing 404, public operator-route 404, and continued real OpenAI inference. Three Qwen requests with 17 input and two output tokens each increased quota spend by exactly $0.0000069.
+
+The system API exercised update, removal, re-registration and persistence after a registry restart. A separate **Playwright MCP 0.0.87** run drove the actual UI through Connect, all eight form fields, Register model, Remove and its confirmation, restoration, and Disconnect. Removing through the original system API was independently reconfirmed. Each removed state disappeared from the UI and public catalog and returned 404 for authenticated inference; each restored state served real output and usage. All eight API/UI lifecycle transactions committed, and the model was left registered. Historical pricing and rollback secrets remained by design.
+
+An intermediate post-lifecycle client run encountered a TLS handshake timeout; fresh health/login and the subsequent complete acceptance run passed without configuration changes. No cause was established. Current-host fault injection, production load, all clients, multimodal/tools, other GPU sizes, backend TLS/DNS and OpenShift were not qualified by this evaluation.
+
+### Operator registry security audit
+
+The [2026-12-14 source/deployment audit](https://github.com/redhat-et/single-server-ai-gw/blob/a81b5ed231481f88eb9abbf0cff45bafb305678d/docs/development/model-registry-security-audit.md) covers registry implementation `aeda46e`. **Two findings remain open in that implementation:**
+
+- **Medium — local service impersonation:** an unprivileged process that owns the loopback port before the service starts can receive the readiness client's operator bearer and return an accepted response. A controlled reproduction used an unprivileged listener, the deployed root readiness function and a synthetic bearer on an ephemeral port. The production listener and token were not used. Authenticate the server, for example with a protected Unix-domain socket or verified TLS, before relying on this facility to exclude untrusted local processes.
+- **Low — slow-header management denial of service:** 16 unauthenticated trickled-header connections occupied all request slots beyond the 30-second idle timeout in an isolated instance. A legitimate request succeeded after those connections closed. An absolute read deadline is needed in addition to idle timeout and connection limits.
+
+The audit passed 42 non-destructive live API probes, 14 isolated browser injection/storage checks and 29 existing registry tests. Active configuration hashes were unchanged; final registration and health checks passed. No remote authentication bypass, backend allowlist bypass, cross-origin mutation, DOM injection or improper secret-file access was reproduced in that scope. Root-process hardening, per-operator credentials and sanitized audit events remain follow-ups; package/container CVE scans and a full gateway or AWS security audit were not performed. Passing functionality checks does not close these security findings or make the draft registry a released feature.
