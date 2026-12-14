@@ -26,7 +26,7 @@ The public guide uses a placeholder private backend address and excludes cloud a
 
 The [2026-12-14 evaluation](compatibility.md#qwen3-8b-with-published-service-pins) used Mini gateway baseline [`6bd24a6`](https://github.com/redhat-et/single-server-ai-gw/tree/6bd24a6f4852f393cd07e19d49ef79ac30f66fb2), registry implementation `aeda46e`, the published image digests recorded in compatibility, vLLM v0.30.0 and the exact Qwen3-8B revision recorded there. Real gateway API and Playwright MCP UI evidence covers registration and removal through both paths, restored inference and exact quota accounting. Raw state, credentials and infrastructure identifiers are retained privately.
 
-The [security audit report](https://github.com/redhat-et/single-server-ai-gw/blob/a81b5ed231481f88eb9abbf0cff45bafb305678d/docs/development/model-registry-security-audit.md) records two open findings on the evaluated registry code. Its documentation commit does not change the implementation or remediate those findings. Source pins and successful functional checks do not imply security approval or a release.
+The [security audit report](https://github.com/redhat-et/single-server-ai-gw/blob/09bc81e6beaf31c57a73733958446418706314d5/docs/development/model-registry-security-audit.md) records the original findings on the evaluated HTTP revision. The follow-up registry implementation and companion CLI now require verified HTTPS and add absolute read deadlines; the guide also documents recovery and provider-refresh repairs. Historical raw deployment evidence is retained separately from isolated remediation tests. Source pins and successful functional checks do not imply security approval or a release.
 
 ## How to interpret examples
 
@@ -37,3 +37,5 @@ Hosted limits are not universal self-hosted defaults. A downloadable configurati
 ## Updating a guide
 
 Check changed flags/routes against implementation and schema, refresh structured examples and source anchors, build with strict internal-link checks, and inspect desktop/mobile pages. Record live tests only when actually executed on the exact source/image/platform combination. Keep unredacted evidence and credentials out of this public repository.
+
+The HTTPS/recovery/refresh remediation uses registry source [`09bc81e`](https://github.com/redhat-et/single-server-ai-gw/tree/09bc81e6beaf31c57a73733958446418706314d5) and companion registry CLI [`34655dd`](https://github.com/redhat-et/enmaas-cli/commit/34655dd8ba2bf2c59823547caf7af47fbb4c899b). The operator install and certificate-trust instructions target these revisions; the historical AWS deployment evidence targets the older HTTP implementation and was not upgraded by this source change.

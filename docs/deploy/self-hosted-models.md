@@ -6,9 +6,9 @@ This guide registers an **already serving private backend** — for example a vL
 
     This workflow requires draft [Mini PR #88](https://github.com/redhat-et/single-server-ai-gw/pull/88), installed separately on the gateway. A 2026-12-02 evaluation used locally built service candidates; a 2026-12-14 Qwen3-8B evaluation also passed with the exact published service pins recorded in [compatibility and evidence](../operate/compatibility.md#qwen3-8b-with-published-service-pins). Those results qualify the recorded combinations, not every published version. This root operator registry is RHEL-only; OpenShift registration and chart UI deployment are unchanged.
 
-!!! warning "Open security findings in this draft"
+!!! warning "Use the HTTPS registry revision and verify its identity"
 
-    The [operator registry audit](../operate/compatibility.md#operator-registry-security-audit) reproduced local HTTP service impersonation during a startup/reconnect window and unauthenticated slow-header exhaustion of the management request slots. Neither is fixed in the evaluated registry revision. Keep this a controlled evaluation on a trusted host; the UI and API are not a released management feature. SSH authenticates the host but does not authenticate which local process owns an unprivileged HTTP port.
+    The original HTTP candidate had local service-impersonation and slow-header findings. The updated registry requires HTTPS with a separate installation-specific identity and enforces an absolute request-read deadline. Follow the certificate steps below before entering the operator bearer. The historical deployed HTTP evaluation does not qualify this upgraded transport; see [security and remediation evidence](../operate/compatibility.md#operator-registry-security-audit). This remains a draft feature.
 
 All domains below are examples. **`10.0.0.4` is an explicit placeholder private backend IP**: replace it consistently in the backend allowlist and the registration. Keep actual infrastructure identifiers and credentials outside this repository.
 
@@ -22,7 +22,7 @@ Use a protected key file in your probe client, never a literal bearer in a comma
 
 ## 1. Install the local operator registry on RHEL
 
-Start with a working [RHEL gateway](rhel.md) containing the qualified service changes. Use a root-owned checkout of the [reviewed Mini registry source](https://github.com/redhat-et/enmaas-mini/tree/aeda46e3cbd09bac10ab3b3c5d5c0926237148e8), retaining its helper modules and web assets together. The system service runs code from that checkout: protect it and its parent directories against unprivileged writes, and retain it after installation.
+Start with a working [RHEL gateway](rhel.md) containing the qualified service changes. Use a root-owned checkout of the [reviewed Mini registry source](https://github.com/redhat-et/enmaas-mini/tree/09bc81e6beaf31c57a73733958446418706314d5), retaining its helper modules and web assets together. The system service runs code from that checkout: protect it and its parent directories against unprivileged writes, and retain it after installation.
 
 On the **gateway host**, prepare the registry secret directory:
 
@@ -51,7 +51,7 @@ sudo scripts/pricetag/model-registry install \
 sudo systemctl status model-registry.service --no-pager
 ```
 
-Installation creates a separate root operator bearer at `/etc/praxis-pricetag/registry/operator-token` (`0600`) and starts the **system** `model-registry.service` on `127.0.0.1:18088`. It waits up to 30 seconds for an authenticated registry list response before reporting success. Reinstallation preserves existing operator token and registry state.
+Installation creates a separate root operator bearer at `/etc/praxis-pricetag/registry/operator-token` and an independent TLS identity at `registry/tls.pem` and `registry/tls-key.pem` (all root-owned `0600`). The private key is not shared with the rootless gateway. The **system** `model-registry.service` serves **HTTPS** on `127.0.0.1:18088`. Readiness trusts only that registry certificate, verifying the service before sending the bearer. Reinstallation preserves the token, identity and registry state; an incomplete certificate/key pair fails closed.
 
 The operator token, upstream key and ordinary gateway inference key are **three distinct credentials**. This service can change routing and pricing; keep its token in approved operator storage. It has no public gateway route. Do not publish port 18088 or deploy it as a chart UI. The gateway itself remains managed through the existing rootless service helpers; `sudo systemctl` here refers to the registry, not a rootless gateway unit.
 
@@ -60,14 +60,30 @@ The operator token, upstream key and ordinary gateway inference key are **three 
 On your **workstation**, keep this tunnel open:
 
 ```bash
-ssh -N -L 127.0.0.1:18088:127.0.0.1:18088 ec2-user@gateway.example.com
+ssh -N -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes \
+  -L 127.0.0.1:18088:127.0.0.1:18088 ec2-user@gateway.example.com
 ```
+
+### Trust the registry certificate
+
+Use the gateway SSH host key verified during installation. In a separate workstation terminal, retrieve **only the public registry certificate** through that trusted connection:
+
+```bash
+umask 077
+ssh -o StrictHostKeyChecking=yes ec2-user@gateway.example.com \
+  'sudo cat /etc/praxis-pricetag/registry/tls.pem' > registry.pem
+openssl x509 -in registry.pem -noout -subject -dates -fingerprint -sha256
+```
+
+Stop if either command fails. Trust this certificate using your approved browser/OS certificate procedure, then open **`https://127.0.0.1:18088/`**. API clients must use the same certificate as their trust anchor. Do not click through certificate warnings or use an insecure TLS override: an SSH tunnel authenticates the host but does not prove which process owns a local port. The registry has no HTTP fallback. Never copy `tls-key.pem` to the workstation.
+
+The certificate is valid for 365 days. Inspect expiry before maintenance, retain a protected backup of the pair, and coordinate replacement, trusted distribution and a registry restart before it expires. Reinstallation does not silently rotate identities. If a previous plaintext deployment may have exposed its operator bearer, rotate that credential and restart the registry as part of the upgrade.
 
 The initial backend contract accepts only an allowlisted **RFC1918 IPv4 literal HTTP origin**, with an explicit `/32` in the root config. Backend DNS and TLS origins are not supported by this implementation. The private network and security-group boundary are therefore required.
 
 ### Operator UI
 
-Open `http://127.0.0.1:18088/`, enter the operator bearer through the token input and select **Connect**. The token input clears and the UI retains the credential in memory only; reconnect after reload. Retrieve the token through your approved private channel without placing it in screenshots, URLs or logs.
+After the certificate verifies at `https://127.0.0.1:18088/`, enter the operator bearer through the token input and select **Connect**. The token input clears and the UI retains the credential in memory only; reconnect after reload. Retrieve the token through your approved private channel without placing it in screenshots, URLs or logs.
 
 Fill the eight fields:
 
@@ -99,7 +115,7 @@ Clear the operator token and use a separately issued ordinary inference key with
 3. Anonymous and invalid-key inference return 401. A bare upstream-model spoof is denied. The unsupported Anthropic model request returns 404, and the registry API is unavailable through the public gateway (404).
 4. Previously configured mock or provider aliases still work; registration must not silently replace existing routes or authentication.
 
-The 2026-12-14 Qwen3-8B evaluation passed 24 gateway checks. Playwright MCP exercised UI registration, confirmed removal and restoration; removal through the same system API used for initial registration was also verified. Both removed states disappeared from discovery and returned 404 for authenticated inference. These results establish the recorded workflow, not production readiness or resolution of the open security findings. See the exact [qualification boundaries](../operate/compatibility.md#qwen3-8b-with-published-service-pins).
+The 2026-12-14 Qwen3-8B evaluation passed 24 gateway checks. Playwright MCP exercised UI registration, confirmed removal and restoration; removal through the same system API used for initial registration was also verified. Both removed states disappeared from discovery and returned 404 for authenticated inference. These results establish the recorded workflow, not production readiness or live qualification of the later HTTPS security revision. See the exact [qualification boundaries](../operate/compatibility.md#qwen3-8b-with-published-service-pins).
 
 ## Update, removal and recovery
 
@@ -110,6 +126,8 @@ Removal withdraws the route, not the backend. Historical ledger/pricing rows rem
 If a mutation times out or reports **unconfirmed**, reconcile with the authenticated registry list, gateway discovery and accounting before retrying. Do not add automatic retries. A failed client confirmation does not prove the server rolled back.
 
 Live fault tests on Mini `a5580a4` restored all seven managed configuration files, their metadata and prior pricing after an activation failure, reactivated the gateway and cleaned the failed candidate secret. A separate commit-marker durability failure left the consistent new configuration active, blocked registry startup and mutations, and was explicitly recovered to the saved configuration and price. Normal registration passed on that revision; all 20 gateway acceptance checks passed again after deploying the final Mini `aeda46e` revision.
+
+External-provider catalog refresh preserves registry-owned models, routes and credential references while rejecting unrelated native-chain edits and ownership conflicts. Provider replacement and registry mutations share a gateway lock; a pending registry recovery guard also blocks provider replacement. Verify the private aliases again after refreshing a provider.
 
 Durable root-private backups and transaction manifests live under `/etc/praxis-pricetag/registry/transactions/`. A pending journal **or a `recovery-required` guard** blocks startup and mutations until an operator resolves it. If publishing the committed marker fails its durability check, the new configuration stays active; the registry does not start an unsafe automatic rollback. A manifest can therefore say `committed` while its adjacent recovery guard still requires intervention. Before startup or another mutation, the registry also resyncs every transaction directory: if guard removal was visible but its directory sync failed, an absent guard alone does not establish durability. A failed resync blocks startup and mutations without changing the active files; a successful resync permits normal operation when no pending or guarded journal remains.
 
