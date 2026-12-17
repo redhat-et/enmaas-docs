@@ -132,8 +132,12 @@ owned, mode `0600`, value prefixed `sk-oai-`.
 1. In the same workstation shell, copy the key next to the CA:
 
    ```bash
-   ssh "${SSH_OPTS[@]}" "$RHEL_HOST" \
-     'sudo cat /root/pricetag-admin/admin.key' > "$CLIENT_DIR/admin.key"
+   (
+     set -e
+     ssh "${SSH_OPTS[@]}" "$RHEL_HOST" \
+       'sudo cat /root/pricetag-admin/admin.key' > "$CLIENT_DIR/admin.key"
+     test -s "$CLIENT_DIR/admin.key"
+   )
    chmod 600 "$CLIENT_DIR/admin.key"
    ```
 

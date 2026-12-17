@@ -4,7 +4,7 @@ Public documentation for using and deploying Enterprise Models as a Service.
 
 **Site:** https://redhat-et.github.io/enmaas-docs/
 
-The site separates service-user tasks from OpenShift/Helm and RHEL/Podman deployment guides. All example deployment endpoints use reserved example domains. The documentation does not contain service credentials or private onboarding links.
+The site separates service-user tasks from OpenShift/Helm and RHEL/Podman deployment guides. Example deployment endpoints use reserved example domains, loopback for local management, or the explicitly labeled private-IP placeholder `10.0.0.4` required by the self-hosted registry. The documentation does not contain service credentials or private onboarding links.
 
 ## Build and preview
 
