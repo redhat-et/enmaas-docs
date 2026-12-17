@@ -2,13 +2,17 @@
 
 This guide registers an **already serving private backend** — for example a vLLM container on a GPU host — with a **RHEL / Podman EnMaaS gateway** through the local operator UI. The registry manages routing, credentials and accounting; the UI never uploads weights, downloads models or manages GPUs. Deploying and launching the backend is out of scope: bring it up through your approved process, confirm it answers its own routes and authenticated checks, and register the result here.
 
-!!! warning "Source candidate, not the published installer baseline"
+!!! warning "Opt-in source installation"
 
-    This workflow requires draft [Mini PR #88](https://github.com/redhat-et/single-server-ai-gw/pull/88), installed separately on the gateway. A 2026-12-02 evaluation used locally built service candidates; a 2026-12-14 Qwen3-8B evaluation also passed with the exact published service pins recorded in [compatibility and evidence](../operate/compatibility.md#qwen3-8b-with-published-service-pins). Those results qualify the recorded combinations, not every published version. This root operator registry is RHEL-only; OpenShift registration and chart UI deployment are unchanged.
+    [Mini PR #88](https://github.com/redhat-et/single-server-ai-gw/pull/88) merged on 2026-12-17. Install the registry separately on the gateway from the pinned source below; merging the source does not qualify a published installer or image combination. A 2026-12-02 evaluation used locally built service candidates; a 2026-12-14 Qwen3-8B evaluation also passed with the exact published service pins recorded in [compatibility and evidence](../operate/compatibility.md#qwen3-8b-with-published-service-pins). Those results qualify the recorded combinations, not every published version. This root operator registry is RHEL-only; OpenShift registration and chart UI deployment are unchanged.
 
 !!! warning "Use the HTTPS registry revision and verify its identity"
 
-    The original HTTP candidate had local service-impersonation and slow-header findings. The updated registry requires HTTPS with a separate installation-specific identity and enforces an absolute request-read deadline. Follow the certificate steps below before entering the operator bearer. The historical deployed HTTP evaluation does not qualify this upgraded transport; see [security and remediation evidence](../operate/compatibility.md#operator-registry-security-audit). This remains a draft feature.
+    The original HTTP candidate had local service-impersonation and slow-header findings. The updated registry requires HTTPS with a separate installation-specific identity and enforces an absolute request-read deadline. Follow the certificate steps below before entering the operator bearer. The historical deployed HTTP evaluation does not qualify this upgraded transport; see [security and remediation evidence](../operate/compatibility.md#operator-registry-security-audit).
+
+!!! note "Deployment-wide inventory"
+
+    At the pinned Mini revision, public `GET /v1/models` returns a static deployment-wide catalog without validating a recipient key. Registration updates that shared inventory; the root operator's registry list and the global upstream-model allowlist do not implement per-user model entitlements. Sending an inference key with a catalog request does not make discovery principal-aware. Recipient-specific catalog filtering remains separate implementation work. Independently qualify server-side inference policy; this registration workflow establishes neither per-user guarantee.
 
 All domains below are examples. **`10.0.0.4` is an explicit placeholder private backend IP**: replace it consistently in the backend allowlist and the registration. Keep actual infrastructure identifiers and credentials outside this repository.
 
@@ -22,7 +26,7 @@ Use a protected key file in your probe client, never a literal bearer in a comma
 
 ## 1. Install the local operator registry on RHEL
 
-Start with a working [RHEL gateway](rhel.md) containing the qualified service changes. Use a root-owned checkout of the [reviewed Mini registry source](https://github.com/redhat-et/enmaas-mini/tree/09bc81e6beaf31c57a73733958446418706314d5), retaining its helper modules and web assets together. The system service runs code from that checkout: protect it and its parent directories against unprivileged writes, and retain it after installation.
+Start with a working [RHEL gateway](rhel.md) containing the qualified service changes. Use a root-owned checkout of the [reviewed Mini registry source `893ab56`](https://github.com/redhat-et/single-server-ai-gw/tree/893ab56c3481a34c483dae8ad79846704df943d2), retaining its helper modules and web assets together. The installer stages the runtime, imported helpers, required configuration and UI under root-controlled `/usr/local/lib/praxis-model-registry/release-*` directories. The generated system unit runs the staged code with Python isolated mode. Protect the installation source and its parent directories; rerun the install command from an approved revision to refresh the staged runtime on upgrade.
 
 On the **gateway host**, prepare the registry secret directory:
 
@@ -90,7 +94,7 @@ SSH_OPTS=(-o StrictHostKeyChecking=yes -o ForwardAgent=no)
 
 Stop if any command fails. Trust this certificate using your approved browser/OS certificate procedure, then open **`https://127.0.0.1:18088/`**. API clients must use the same certificate as their trust anchor. Do not click through certificate warnings or use an insecure TLS override: an SSH tunnel authenticates the host but does not prove which process owns a local port. The registry has no HTTP fallback. Never copy `tls-key.pem` to the workstation.
 
-The certificate is valid for 365 days. Inspect expiry before maintenance, retain a protected backup of the pair, and coordinate replacement, trusted distribution and a registry restart before it expires. Reinstallation does not silently rotate identities. If a previous plaintext deployment may have exposed its operator bearer, rotate that credential and restart the registry as part of the upgrade.
+The certificate is valid for 365 days. Inspect expiry before maintenance and follow the pinned source's [explicit TLS renewal and recovery procedure](https://github.com/redhat-et/single-server-ai-gw/blob/893ab56c3481a34c483dae8ad79846704df943d2/docs/development/model-registry-security-audit.md#renew-the-registry-tls-identity) before it expires. Distribute only the new public certificate through trusted SSH, retain both identities in browser trust and the CLI `--ca-file` PEM bundle during activation or rollback, and keep protected backups. Reinstallation does not silently rotate identities. No production certificate renewal is claimed by the recorded evaluations. If a previous plaintext deployment may have exposed its operator bearer, rotate that credential and restart the registry as part of the upgrade.
 
 The initial backend contract accepts only an allowlisted **RFC1918 IPv4 literal HTTP origin**, with an explicit `/32` in the root config. Backend DNS and TLS origins are not supported by this implementation. The private network and security-group boundary are therefore required.
 
@@ -123,7 +127,7 @@ The registry authenticates its `/v1/models` probe and confirms the upstream ID a
 
 Clear the operator token and use a separately issued ordinary inference key with the gateway's approved CA. Send the **gateway alias** `local/qwen3-8b`, not the bare upstream model name. Follow [deployment validation](validation.md) and verify:
 
-1. The catalog advertises the alias with the configured limits; Chat Completions and Responses return model output and usage. Exercise streaming separately.
+1. The deployment-wide catalog advertises the alias with the configured limits; Chat Completions and Responses return model output and usage. Exercise streaming separately. This catalog check does not establish recipient-specific visibility or entitlement enforcement.
 2. PriceTag records positive spend at the configured nonzero rates, attributed to the ordinary user; the quota API agrees with ledger usage.
 3. Anonymous and invalid-key inference return 401. A bare upstream-model spoof is denied. The unsupported Anthropic model request returns 404, and the registry API is unavailable through the public gateway (404).
 4. Previously configured mock or provider aliases still work; registration must not silently replace existing routes or authentication.
@@ -167,7 +171,9 @@ sudo scripts/pricetag/model-registry recover \
 sudo systemctl restart model-registry.service
 ```
 
-`change-EXACT` is a placeholder for that transaction, not a glob. Recovery accepts a pending journal or a guarded terminal journal, restores saved configuration and the prior owned price, reactivates the gateway, and clears the guard after recording durable completion. Newly created historical price rows may remain. A failed preflight creates no candidate secret. After a confirmed rollback or explicit recovery, the registry removes the failed candidate secret only when no transaction needs recovery and neither managed unit references it; if cleanup cannot be confirmed, retain the transaction metadata for reconciliation. This cleanup does not remove previously committed keys that saved configurations may still require. Retain backups and those keys until authenticated registry, gateway, existing aliases and accounting checks pass and the rollback copies are deliberately retired. See also [upgrades and recovery](../operate/upgrades.md).
+`change-EXACT` is a placeholder for that transaction, not a glob. Recovery accepts a pending journal or a guarded terminal journal, restores saved configuration and the prior owned price, reactivates the gateway, and clears the guard after recording durable completion. Both restoration paths sync parent directories after removing newly created files; a sync failure keeps recovery required. Failed first registrations release their new price ownership claim while retaining rates for recorded usage, allowing a later registration under another alias. Successfully registered and subsequently removed models retain their historical price ownership.
+
+A failed preflight creates no candidate secret. After a confirmed rollback or explicit recovery, candidate-secret cleanup is tracked separately from file recovery. It removes a failed candidate only when no transaction needs recovery and neither managed unit references it. If Podman inspection or removal fails, the candidate can remain; retain the journal and retry the same `recover --transaction` command after correcting the runtime problem, including when the journal already says `rolled_back`. This retry rechecks references without replaying files or prices. If the runtime cannot be recovered, manual cleanup requires verification of active and pending references. This cleanup does not remove previously committed keys that saved configurations may still require. Retain backups and those keys until authenticated registry, gateway, existing aliases and accounting checks pass and the rollback copies are deliberately retired. See also [upgrades and recovery](../operate/upgrades.md).
 
 ## Withdraw the registration before retiring the backend
 

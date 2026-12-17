@@ -37,6 +37,10 @@ picker relies on an incomplete catalog. Pinning an ID does not grant access.
 Older Claude IDs can return `404`; use the current catalog and administrator's
 confirmed IDs rather than inventing newer names.
 
+### Standalone Mini registry scope
+
+The [self-hosted registry workflow](../deploy/self-hosted-models.md) targets Mini `893ab56`. Its public `/v1/models` response is a static deployment-wide inventory, including registered private models, and does not validate or filter by a recipient key. The companion CLI's `models gateway` sends a recipient key but displays the server's catalog; `models registered` is the separate root operator inventory. Neither command adds principal-aware enforcement. Per-user catalog filtering remains separate implementation work; independently qualify recipient-specific inference policy for that Mini profile. The hosted snapshot above does not establish those properties for a standalone installation.
+
 ## Keep capabilities specific to each model
 
 GLM accepts text input only; image requests return `400`. DeepSeek and Muse
